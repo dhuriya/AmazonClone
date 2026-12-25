@@ -14,5 +14,6 @@ namespace AmazonClone.Application.Features.Orders.DTOs
         //public string ShippingAddress { get; set; } = string.Empty;
         [Required]
         public string PaymentMethod { get; set; } = "COD";
+        public string? CouponCode { get; set; }
     }
 }

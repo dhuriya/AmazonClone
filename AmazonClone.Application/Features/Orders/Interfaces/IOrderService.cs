@@ -18,5 +18,7 @@ namespace AmazonClone.Application.Features.Orders.Interfaces
         Task<bool> UpdateOrderStatusAsync(string userId,int orderId,OrderStatus status,string? remarks,string? location);
         Task<bool> RequestReturnAsync(string userId, int orderId, string reason);
         Task<List<OrderDto>> GetAllOrdersForAdminAsync();
+        Task<CouponPreviewDto> PreviewCouponAsync(string userId, string code);
+        Task<DashboardDto> GetDashboardAsync(int days);
     }
 }

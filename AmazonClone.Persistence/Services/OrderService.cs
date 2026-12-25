@@ -118,7 +118,8 @@ namespace AmazonClone.Persistence.Services
                 // Coupon, GST and shipping module will be added later.
                 order.TaxAmount = 0;
                 order.ShippingAmount = 0;
-                order.DiscountAmount = 0;
+                order.CouponCode = string.IsNullOrWhiteSpace(dto.CouponCode) ? null : dto.CouponCode.Trim().ToUpperInvariant();
+                order.DiscountAmount = order.CouponCode is null ? 0m : await CalculateCouponDiscountAsync(order.CouponCode, subTotal);
 
                 order.TotalAmount = order.SubTotal + order.TaxAmount + order.ShippingAmount
                     - order.DiscountAmount;
@@ -213,6 +214,7 @@ namespace AmazonClone.Persistence.Services
                 Status = order.Status.ToString(),
                 PaymentMethod = order.PaymentMethod,
                 PaymentStatus = order.PaymentStatus,
+                CouponCode = order.CouponCode,
                 ShippingAddress = order.ShippingAddress,
                 CreatedOn = order.CreatedOn,
 
@@ -353,6 +355,110 @@ namespace AmazonClone.Persistence.Services
             var orders = await _context.Orders.AsNoTracking().Include(o => o.OrderItems).Where(o => !o.IsDeleted)
                 .OrderByDescending(o => o.CreatedOn).ToListAsync();
             return orders.Select(MapToDto).ToList();
+        }
+
+        public async Task<CouponPreviewDto> PreviewCouponAsync(string userId, string code)
+        {
+            var cart = await _context.Carts.AsNoTracking().Include(c => c.CartItem).ThenInclude(item => item.Product).FirstOrDefaultAsync(c => c.UserId == userId && !c.IsDeleted);
+
+            if (cart is null)
+                throw new BadRequestException("Your cart is empty.");
+            var items = cart.CartItem.Where(item => !item.IsDeleted).ToList();
+
+            if (items.Count == 0)
+                throw new BadRequestException("Your cart is empty.");
+            decimal subTotal = 0;
+
+            foreach (var item in items)
+            {
+                if (item.Product is null || item.Product.IsDeleted || !item.Product.IsActive || item.Quantity <= 0)
+                {
+                    throw new BadRequestException("A cart product is no longer available.");
+                }
+                subTotal += item.Product.Price * item.Quantity;
+            }
+            var discount = await CalculateCouponDiscountAsync(code, subTotal);
+            return new CouponPreviewDto
+            {
+                Code = code.Trim().ToUpperInvariant(),
+                SubTotal = subTotal,
+                DiscountAmount = discount,
+                TotalAmount = subTotal - discount
+            };
+        }
+
+        private async Task<decimal> CalculateCouponDiscountAsync(string code, decimal subTotal)
+        {
+            if (string.IsNullOrWhiteSpace(code))
+                throw new BadRequestException("Enter a coupon code.");
+            var normalizedCode = code.Trim().ToUpperInvariant();
+            var now = DateTimeOffset.UtcNow;
+            var coupon = await _context.Coupons.AsNoTracking().FirstOrDefaultAsync(c => c.Code == normalizedCode && !c.IsDeleted && c.IsActive);
+            if (coupon is null || now < coupon.StartsOn || now >= coupon.EndsOn)
+            {
+                throw new BadRequestException("This coupon is invalid or expired.");
+            }
+            if (subTotal < coupon.MinimumOrderAmount)
+            {
+                throw new BadRequestException($"Minimum order amount is ₹{coupon.MinimumOrderAmount:N2}.");
+            }
+
+            var discount = decimal.Round(subTotal * coupon.DiscountPercentage / 100m,2,MidpointRounding.AwayFromZero);
+            return Math.Min(discount, subTotal);
+        }
+
+        public async Task<DashboardDto> GetDashboardAsync(int days)
+        {
+            days = days is 7 or 30 or 90 ? days : 30;
+
+            var today = DateTime.UtcNow.Date;
+            var start = today.AddDays(1 - days);
+            var end = today.AddDays(1);
+
+            var orders = _context.Orders.AsNoTracking().Where(o => !o.IsDeleted && o.CreatedOn >= start && o.CreatedOn < end);
+            var totalOrders = await orders.CountAsync();
+            var customers = await orders.Select(o => o.UserId).Distinct().CountAsync();
+            var activeProducts = await _context.Products.CountAsync(p => p.IsActive && !p.IsDeleted);
+
+            var dailySales = await orders.Where(o => o.Status == OrderStatus.Delivered).GroupBy(o => o.CreatedOn.Date)
+                .Select(group => new
+                {
+                    Date = group.Key,
+                    Amount = group.Sum(o => o.TotalAmount)
+                })
+                .ToListAsync();
+            var salesByDate = dailySales.ToDictionary(x => x.Date,x => x.Amount);
+            var history = Enumerable.Range(0, days)
+                .Select(offset =>
+                {
+                    var date = start.AddDays(offset);
+                    return new DashboardDayDto
+                    {
+                        Date = date,
+                        Amount = salesByDate.GetValueOrDefault(date)
+                    };
+                })
+                .ToList();
+            var recentOrders = await orders.OrderByDescending(o => o.CreatedOn).ThenByDescending(o => o.Id).Take(5)
+                .Select(o => new DashboardOrderDto
+                {
+                    Id = o.Id,
+                    OrderNumber = o.OrderNumber,
+                    Status = o.Status.ToString(),
+                    TotalAmount = o.TotalAmount,
+                    CreatedOn = o.CreatedOn
+                })
+                .ToListAsync();
+            return new DashboardDto
+            {
+                Days = days,
+                DeliveredSales = dailySales.Sum(x => x.Amount),
+                TotalOrders = totalOrders,
+                ActiveProducts = activeProducts,
+                PurchasingCustomers = customers,
+                SalesHistory = history,
+                RecentOrders = recentOrders
+            };
         }
     }
 }

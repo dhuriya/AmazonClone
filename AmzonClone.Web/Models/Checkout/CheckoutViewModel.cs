@@ -7,6 +7,7 @@ namespace AmzonClone.Web.Models.Checkout
     public class CheckoutViewModel
     {
         public CartViewModel Cart { get; set; } = new();
+        public CouponPreviewViewModel? AppliedCoupon { get; set; }
         public List<AddressViewModel> Addresses { get; set; } = new();
 
         [Range(1, int.MaxValue, ErrorMessage = "Select a delivery address.")]

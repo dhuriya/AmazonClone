@@ -229,5 +229,35 @@ namespace AmazonClone.API.Controllers
                 Data = result
             });
         }
+        [HttpGet("coupon-preview")]
+        public async Task<IActionResult> PreviewCoupon([FromQuery] string code)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+            var result = await _orderService.PreviewCouponAsync(userId, code);
+
+            return Ok(new ApiResponse<CouponPreviewDto>
+            {
+                Success = true,
+                Message = "Coupon applied successfully.",
+                Data = result
+            });
+        }
+        [HttpGet("admin/summary")]
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<IActionResult> GetDashboard([FromQuery] int days = 30)
+        {
+            if (days is not (7 or 30 or 90))
+                return BadRequest();
+
+            var result = await _orderService.GetDashboardAsync(days);
+
+            return Ok(new ApiResponse<DashboardDto>
+            {
+                Success = true,
+                Message = "Dashboard summary retrieved successfully.",
+                Data = result
+            });
+        }
     }
 }

@@ -26,5 +26,7 @@ namespace AmazonClone.Domain.Entities
         public Payment? Payment { get; set; }
         public ICollection<OrderTracking> TrackingHistory { get; set; }
         = new List<OrderTracking>();
+
+        public string? CouponCode { get; set; }
     }
 }

@@ -1,0 +1,206 @@
+﻿@model AmzonClone.Web.Models.Admin.CouponPageViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Coupons";
+    var editing = Model.Form.Id.HasValue;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/coupons.css" asp-append-version="true" />
+}
+<section class="dashboard-header">
+    <div>
+        <span class="dashboard-eyebrow">PROMOTION MANAGEMENT</span>
+        <h1>Coupons</h1>
+        <p>Create and manage discounts for your store.</p>
+    </div>
+</section>
+@if (TempData["CouponSuccess"] is string success)
+{
+    <div class="coupon-toast coupon-toast-success" role="status">
+        <i class="bi bi-check-circle-fill"></i> @success
+    </div>
+}
+@if (TempData["CouponError"] is string error)
+{
+    <div class="coupon-toast coupon-toast-error" role="alert">
+        <i class="bi bi-exclamation-circle-fill"></i> @error
+    </div>
+}
+<div class="coupon-layout">
+    <section class="coupon-panel">
+        <div class="coupon-panel-heading">
+            <div>
+                <h2>@(editing ? "Edit coupon" : "Create coupon")</h2>
+                <p>Set the discount and its validity period.</p>
+            </div>
+            <span class="coupon-icon"><i class="bi bi-ticket-perforated"></i></span>
+        </div>
+
+        <form asp-action="SaveCoupon" method="post" class="coupon-form">
+            <input asp-for="Form.Id" type="hidden" />
+
+            <div class="coupon-field">
+                <label asp-for="Form.Code">Coupon code</label>
+                <input asp-for="Form.Code" placeholder="e.g. SHOP10"
+                       minlength="3" maxlength="40" required />
+            </div>
+
+            <div class="coupon-field">
+                <label asp-for="Form.DiscountPercentage">Discount (%)</label>
+                <input asp-for="Form.DiscountPercentage" type="number"
+                       min="0.01" max="100" step="0.01" required />
+            </div>
+
+            <div class="coupon-field">
+                <label asp-for="Form.MinimumOrderAmount">Minimum order (₹)</label>
+                <input asp-for="Form.MinimumOrderAmount" type="number"
+                       min="0" max="999999999" step="0.01" required />
+            </div>
+
+            <div class="coupon-field">
+                <label for="startsOn">Start date (UTC)</label>
+                <input id="startsOn" name="Form.StartsOn" type="datetime-local"
+                       value="@Model.Form.StartsOn?.ToString("yyyy-MM-ddTHH:mm")" required />
+            </div>
+
+            <div class="coupon-field">
+                <label for="endsOn">End date (UTC)</label>
+                <input id="endsOn" name="Form.EndsOn" type="datetime-local"
+                       value="@Model.Form.EndsOn?.ToString("yyyy-MM-ddTHH:mm")" required />
+            </div>
+
+            <label class="coupon-check">
+                <input asp-for="Form.IsActive" />
+                <span>Active coupon</span>
+            </label>
+
+            <button type="submit" class="coupon-primary">
+                <i class="bi @(editing ? "bi-check-lg" : "bi-plus-lg")"></i>
+                @(editing ? "Update coupon" : "Create coupon")
+            </button>
+
+            @if (editing)
+            {
+                <a asp-action="Coupons" class="coupon-cancel">Cancel editing</a>
+            }
+        </form>
+    </section>
+
+    <section class="coupon-panel coupon-table-panel">
+        <div class="coupon-panel-heading">
+            <div>
+                <h2>All coupons</h2>
+                <p>Search and manage store promotions.</p>
+            </div>
+            <span class="coupon-count" id="couponCount">@Model.Coupons.Count coupons</span>
+        </div>
+
+        <div class="coupon-filters">
+            <input id="couponSearch" type="search" placeholder="Search coupon code..."
+                   aria-label="Search coupon code" />
+            <select id="couponStatus" aria-label="Filter by status">
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+        </div>
+
+        @if (ViewBag.CouponLoadError is string loadError)
+        {
+            <div class="coupon-toast coupon-toast-error">@loadError</div>
+        }
+
+        <div class="table-responsive">
+            <table class="coupon-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Discount</th>
+                        <th>Min. order</th>
+                        <th>Validity (UTC)</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var coupon in Model.Coupons)
+                    {
+                        <tr data-code="@coupon.Code"
+                            data-status="@(coupon.IsActive ? "active" : "inactive")">
+                            <td><strong>@coupon.Code</strong></td>
+                            <td>@coupon.DiscountPercentage.ToString("0.##")%</td>
+                            <td>₹@coupon.MinimumOrderAmount.ToString("N2")</td>
+                            <td>
+                                <small>@coupon.StartsOn.UtcDateTime.ToString("dd MMM yyyy")</small>
+                                <small>to @coupon.EndsOn.UtcDateTime.ToString("dd MMM yyyy")</small>
+                            </td>
+                            <td>
+                                <span class="coupon-badge @(coupon.IsActive ? "is-active" : "is-inactive")">
+                                    @(coupon.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td>
+                                <div class="coupon-actions">
+                                    <a asp-action="Coupons" asp-route-id="@coupon.Id"
+                                       class="coupon-edit" title="Edit coupon"
+                                       aria-label="Edit @coupon.Code">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+
+                                    @if (coupon.IsActive)
+                                    {
+                                        <form asp-action="DeactivateCoupon" method="post">
+                                            <input type="hidden" name="id" value="@coupon.Id" />
+                                            <button type="submit" class="coupon-deactivate"
+                                                    title="Deactivate coupon"
+                                                    aria-label="Deactivate @coupon.Code"
+                                                    onclick="return confirm('Deactivate this coupon?');">
+                                                <i class="bi bi-pause-circle"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <p id="couponEmpty" class="coupon-empty" hidden="@(Model.Coupons.Count > 0)">
+            No coupons found.
+        </p>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const search = document.getElementById("couponSearch");
+            const status = document.getElementById("couponStatus");
+            const rows = Array.from(document.querySelectorAll(".coupon-table tbody tr"));
+            const count = document.getElementById("couponCount");
+            const empty = document.getElementById("couponEmpty");
+
+            function filterCoupons() {
+                const query = search.value.trim().toLowerCase();
+                let visible = 0;
+
+                rows.forEach(row => {
+                    const matches = row.dataset.code.toLowerCase().includes(query)
+                        && (status.value === "all" || row.dataset.status === status.value);
+
+                    row.hidden = !matches;
+                    if (matches) visible++;
+                });
+
+                count.textContent = `${visible} ${visible === 1 ? "coupon" : "coupons"}`;
+                empty.hidden = visible > 0;
+            }
+
+            search.addEventListener("input", filterCoupons);
+            status.addEventListener("change", filterCoupons);
+            filterCoupons();
+        })();
+    </script>
+}

@@ -1,0 +1,140 @@
+﻿.dashboard-period {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+    .dashboard-period label {
+        color: #64748b;
+        font-weight: 600;
+    }
+
+    .dashboard-period select {
+        padding: 10px 14px;
+        border: 1px solid #dce2ec;
+        border-radius: 12px;
+        background: #fff;
+        color: #25324a;
+        font: inherit;
+        cursor: pointer;
+    }
+
+.dashboard-sales {
+    margin: 24px 0;
+}
+
+.dashboard-period-label {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #eeebff;
+    color: #6554e8;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.dashboard-chart-scroll {
+    overflow-x: auto;
+    padding: 18px 0 4px;
+}
+
+.dashboard-chart {
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+    min-width: 440px;
+}
+
+.dashboard-bar-column {
+    position: relative;
+    flex: 1;
+    min-width: 4px;
+    padding-bottom: 26px;
+}
+
+.dashboard-bar-track {
+    display: flex;
+    align-items: flex-end;
+    height: 220px;
+    border-bottom: 1px solid #dce2ec;
+    background: repeating-linear-gradient( to top, transparent 0, transparent 54px, #edf0f5 55px );
+}
+
+.dashboard-bar {
+    width: 100%;
+    height: var(--bar-height);
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(180deg, #8b7cf8, #6554e8);
+    transition: height 0.3s ease;
+}
+
+.dashboard-bar-column small {
+    position: absolute;
+    top: 226px;
+    left: 0;
+    color: #64748b;
+    font-size: 0.68rem;
+    white-space: nowrap;
+}
+
+.dashboard-chart-empty {
+    display: grid;
+    min-height: 150px;
+    place-content: center;
+    justify-items: center;
+    gap: 10px;
+    color: #64748b;
+    text-align: center;
+}
+
+    .dashboard-chart-empty i {
+        color: #6554e8;
+        font-size: 2rem;
+    }
+
+.dashboard-order-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .dashboard-order-table th,
+    .dashboard-order-table td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #e8edf4;
+        text-align: left;
+    }
+
+    .dashboard-order-table th {
+        background: #f5f6fa;
+        color: #64748b;
+        font-size: 0.75rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+.dashboard-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #eeebff;
+    color: #6554e8;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+@media (max-width: 575px) {
+    .dashboard-period {
+        width: 100%;
+    }
+
+        .dashboard-period select {
+            flex: 1;
+        }
+
+    .dashboard-bar-track {
+        height: 170px;
+    }
+
+    .dashboard-bar-column small {
+        top: 176px;
+    }
+}

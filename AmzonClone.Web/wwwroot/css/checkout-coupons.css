@@ -1,0 +1,99 @@
+﻿.checkout-coupon-box {
+    display: grid;
+    gap: 12px;
+    margin: 20px 0;
+    padding: 18px;
+    border: 1px solid #ffe0d4;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #fff7f2, #fffdfb);
+}
+
+    .checkout-coupon-box h3 {
+        margin: 0;
+        color: #172033;
+        font-size: 1.05rem;
+        font-weight: 750;
+    }
+
+        .checkout-coupon-box h3 i {
+            color: #f05b43;
+        }
+
+    .checkout-coupon-box label {
+        color: #475569;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+.checkout-coupon-input {
+    display: flex;
+    gap: 8px;
+}
+
+    .checkout-coupon-input input {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 12px;
+        border: 1px solid #e2d8d2;
+        border-radius: 10px;
+        background: #fff;
+        color: #172033;
+        text-transform: uppercase;
+    }
+
+        .checkout-coupon-input input:focus {
+            border-color: #f05b43;
+            outline: 3px solid rgba(240, 91, 67, 0.12);
+        }
+
+    .checkout-coupon-input button {
+        padding: 10px 16px;
+        border: 0;
+        border-radius: 10px;
+        background: #f05b43;
+        color: #fff;
+        font-weight: 700;
+    }
+
+        .checkout-coupon-input button:hover {
+            background: #d94c35;
+        }
+
+.checkout-coupon-applied {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #167348;
+    font-weight: 700;
+}
+
+    .checkout-coupon-applied button {
+        border: 0;
+        background: transparent;
+        color: #b42318;
+        font-size: 0.85rem;
+        cursor: pointer;
+    }
+
+.checkout-discount-row,
+.checkout-discount-row strong {
+    color: #168155;
+}
+
+.coupon-feedback {
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 0.85rem;
+}
+
+    .coupon-feedback.success {
+        background: #e3f6ed;
+        color: #167348;
+    }
+
+    .coupon-feedback.error {
+        background: #ffeded;
+        color: #b42318;
+    }

@@ -27,5 +27,27 @@ namespace AmazonClone.Persistence.Context
         public DbSet<Payment> Payments { get; set; }
         public DbSet<Review> Reviews{ get; set; }
         public DbSet<OrderTracking> OrderTrackings { get; set; }
+        public DbSet<Coupon> Coupons { get; set; }
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Coupon>(entity =>
+            {
+                entity.Property(c => c.Code)
+                    .HasMaxLength(40)
+                    .IsRequired();
+
+                entity.HasIndex(c => c.Code)
+                    .IsUnique();
+
+                entity.Property(c => c.DiscountPercentage)
+                    .HasPrecision(5, 2);
+
+                entity.Property(c => c.MinimumOrderAmount)
+                    .HasPrecision(18, 2);
+            });
+        }
     }
+
 }

@@ -20,6 +20,7 @@ using AmazonClone.Application.Features.Addresses.Interfaces;
 using AmazonClone.Application.Features.Payments.Interfaces;
 using AmazonClone.Application.Features.Reviews.Interfaces;
 using AmazonClone.Application.Features.Users.Interfaces;
+using AmazonClone.Application.Features.Coupons.Interfaces;
 
 namespace AmazonClone.Persistence.DependencyInjection
 {
@@ -39,6 +40,7 @@ namespace AmazonClone.Persistence.DependencyInjection
             services.AddScoped<IPaymentService, PaymentService>();
             services.AddScoped<IReviewService, ReviewService>();
             services.AddScoped<IUserService, UserService>();
+            services.AddScoped<ICouponService, CouponService>();
             return services;
         }
     }

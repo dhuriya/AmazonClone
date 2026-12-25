@@ -31,7 +31,8 @@ namespace AmazonClone.Application.Features.Orders.DTOs
         public string ShippingAddress { get; set; } = string.Empty;
 
         public DateTime CreatedOn { get; set; }
-
+        public string? CouponCode { get; set; }
         public List<OrderItemDto> Items { get; set; } = new();
+
     }
 }

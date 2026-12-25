@@ -1,117 +1,180 @@
-﻿@{
+﻿@model AmzonClone.Web.Models.Admin.DashboardViewModel
+
+@{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Overview";
+
+    var maxSales = Model.SalesHistory
+        .Select(day => day.Amount)
+        .DefaultIfEmpty(0m)
+        .Max();
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/dashboard.css"
+          asp-append-version="true" />
 }
 
 <section class="dashboard-header">
     <div>
         <span class="dashboard-eyebrow">STORE OVERVIEW</span>
-        <h1>Good morning, Admin <span aria-hidden="true">✦</span></h1>
-        <p>Here’s an overview of what’s happening in your store.</p>
+        <h1>Store dashboard</h1>
+        <p>Track sales, orders and catalog activity.</p>
     </div>
-    <button class="dashboard-date" type="button">
-        <i class="bi bi-calendar3"></i>
-        Last 30 days
-        <i class="bi bi-chevron-down"></i>
-    </button>
-</section>
-<section class="dashboard-stats" aria-label="Store summary">
-    <article class="stat-card">
-        <div class="stat-card-top">
-            <span>Total revenue</span>
-            <span class="stat-icon revenue-icon"><i class="bi bi-currency-rupee"></i></span>
-        </div>
-        <strong>—</strong>
-        <small>Connect admin reports API</small>
-    </article>
 
-    <article class="stat-card">
-        <div class="stat-card-top">
-            <span>Total orders</span>
-            <span class="stat-icon orders-icon"><i class="bi bi-bag-check"></i></span>
-        </div>
-        <strong>—</strong>
-        <small>Store-wide data not connected</small>
-    </article>
-
-    <article class="stat-card">
-        <div class="stat-card-top">
-            <span>Products</span>
-            <span class="stat-icon products-icon"><i class="bi bi-box-seam"></i></span>
-        </div>
-        <strong>—</strong>
-        <small>Connect product summary</small>
-    </article>
-
-    <article class="stat-card">
-        <div class="stat-card-top">
-            <span>Customers</span>
-            <span class="stat-icon customers-icon"><i class="bi bi-people"></i></span>
-        </div>
-        <strong>—</strong>
-        <small>Connect admin customers API</small>
-    </article>
+    <form asp-action="Index" method="get" class="dashboard-period">
+        <label for="dashboardDays">Period</label>
+        <select id="dashboardDays"
+                name="days"
+                onchange="this.form.submit()">
+            @foreach (var days in new[] { 7, 30, 90 })
+            {
+                <option value="@days" selected="@(Model.Days == days)">
+                    Last @days days
+                </option>
+            }
+        </select>
+        <noscript><button type="submit">Apply</button></noscript>
+    </form>
 </section>
 
-<section class="dashboard-content">
-    <article class="dashboard-panel revenue-panel">
+@if (ViewBag.DashboardError is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+else
+{
+    <section class="dashboard-stats" aria-label="Store summary">
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span>Delivered sales</span>
+                <span class="stat-icon revenue-icon">
+                    <i class="bi bi-currency-rupee"></i>
+                </span>
+            </div>
+            <strong>₹@Model.DeliveredSales.ToString("N2")</strong>
+            <small>Selected period</small>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span>Total orders</span>
+                <span class="stat-icon orders-icon">
+                    <i class="bi bi-bag-check"></i>
+                </span>
+            </div>
+            <strong>@Model.TotalOrders</strong>
+            <small>Selected period</small>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span>Active products</span>
+                <span class="stat-icon products-icon">
+                    <i class="bi bi-box-seam"></i>
+                </span>
+            </div>
+            <strong>@Model.ActiveProducts</strong>
+            <small>Current catalog</small>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span>Purchasing customers</span>
+                <span class="stat-icon customers-icon">
+                    <i class="bi bi-people"></i>
+                </span>
+            </div>
+            <strong>@Model.PurchasingCustomers</strong>
+            <small>Unique customers in period</small>
+        </article>
+    </section>
+
+    <section class="dashboard-panel dashboard-sales">
         <div class="panel-heading">
             <div>
-                <h2>Revenue</h2>
-                <p>Sales performance over time</p>
+                <h2>Delivered sales</h2>
+                <p>Order value by order date, in UTC</p>
             </div>
-            <span class="api-status">
-                <i></i> Waiting for reporting API
-            </span>
+            <span class="dashboard-period-label">Last @Model.Days days</span>
         </div>
 
-        <div class="revenue-placeholder">
-            <span class="placeholder-icon"><i class="bi bi-bar-chart-line"></i></span>
-            <strong>Revenue chart will appear here</strong>
-            <p>Connect the admin reporting endpoint to show live sales data.</p>
-        </div>
-    </article>
+        @if (maxSales > 0)
+        {
+            <div class="dashboard-chart-scroll">
+                <div class="dashboard-chart"
+                     role="img"
+                     aria-label="Daily delivered sales for the last @Model.Days days">
+                    @foreach (var day in Model.SalesHistory)
+                    {
+                        var height = (int)Math.Round(day.Amount / maxSales * 100);
 
-    <article class="dashboard-panel">
+                        <div class="dashboard-bar-column"
+                             title="@($"{day.Date:dd MMM yyyy}: ₹{day.Amount:N2}")">
+                            <div class="dashboard-bar-track">
+                                <div class="dashboard-bar"
+                                     style="--bar-height: @(height)%"></div>
+                            </div>
+
+                            @if (Model.Days == 7 || day.Date.Day == 1)
+                            {
+                                <small>@day.Date.ToString("dd MMM")</small>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="dashboard-chart-empty">
+                <i class="bi bi-bar-chart"></i>
+                <span>No delivered sales in this period.</span>
+            </div>
+        }
+    </section>
+
+    <section class="dashboard-panel recent-orders">
         <div class="panel-heading">
             <div>
-                <h2>Quick access</h2>
-                <p>Common store tasks</p>
+                <h2>Recent orders</h2>
+                <p>Latest orders in the selected period</p>
             </div>
+            <a asp-action="Orders">View all</a>
         </div>
 
-        <a class="quick-action" asp-controller="Admin" asp-action="Products">
-            <span class="quick-action-icon"><i class="bi bi-box-seam"></i></span>
-            <span><strong>Manage products</strong><small>Catalog and stock</small></span>
-            <i class="bi bi-arrow-up-right"></i>
-        </a>
-
-        <a class="quick-action" asp-controller="Admin" asp-action="Orders">
-            <span class="quick-action-icon"><i class="bi bi-receipt"></i></span>
-            <span><strong>View orders</strong><small>Fulfillment and status</small></span>
-            <i class="bi bi-arrow-up-right"></i>
-        </a>
-
-        <a class="quick-action" asp-controller="Admin" asp-action="Categories">
-            <span class="quick-action-icon"><i class="bi bi-collection"></i></span>
-            <span><strong>Manage categories</strong><small>Organize your catalog</small></span>
-            <i class="bi bi-arrow-up-right"></i>
-        </a>
-    </article>
-</section>
-
-<section class="dashboard-panel recent-orders">
-    <div class="panel-heading">
-        <div>
-            <h2>Recent orders</h2>
-            <p>Your latest store orders</p>
-        </div>
-        <a asp-controller="Admin" asp-action="Orders">View all</a>
-    </div>
-
-    <div class="orders-empty">
-        <i class="bi bi-inbox"></i>
-        <strong>Order data isn’t connected yet</strong>
-        <p>We’ll show store-wide orders after adding a protected admin API endpoint.</p>
-    </div>
-</section>
+        @if (Model.RecentOrders.Any())
+        {
+            <div class="table-responsive">
+                <table class="dashboard-order-table">
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model.RecentOrders)
+                        {
+                            <tr>
+                                <td><strong>@order.OrderNumber</strong></td>
+                                <td>@order.CreatedOn.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <span class="dashboard-status">@order.Status</span>
+                                </td>
+                                <td>₹@order.TotalAmount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="dashboard-chart-empty">No orders in this period.</div>
+        }
+    </section>
+}

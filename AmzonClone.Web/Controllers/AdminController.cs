@@ -14,9 +14,30 @@ namespace AmzonClone.Web.Controllers
         {
             _apiClient = apiClient;
         }
-        public IActionResult Index()
+        [HttpGet]
+        public async Task<IActionResult> Index(int days = 30)
         {
-            return View();
+            days = days is 7 or 30 or 90 ? days : 30;
+
+            try
+            {
+                var response = await _apiClient
+                    .GetAsync<ApiResponse<DashboardViewModel>>(
+                        $"Order/admin/summary?days={days}");
+
+                if (response?.Data is null)
+                {
+                    ViewBag.DashboardError = "Dashboard data is unavailable.";
+                    return View(new DashboardViewModel { Days = days });
+                }
+
+                return View(response.Data);
+            }
+            catch (HttpRequestException)
+            {
+                ViewBag.DashboardError = "Could not load dashboard data.";
+                return View(new DashboardViewModel { Days = days });
+            }
         }
         [HttpGet]
         public IActionResult Login()
@@ -409,6 +430,104 @@ namespace AmzonClone.Web.Controllers
             }
 
             return RedirectToAction(nameof(Orders));
+        }
+        //--------------------------
+        // Coupon
+        //---------------------------
+        [HttpGet]
+        public async Task<IActionResult> Coupons(int? id)
+        {
+            var model = new CouponPageViewModel
+            {
+                Form = new CouponFormViewModel
+                {
+                    StartsOn = DateTime.UtcNow,
+                    EndsOn = DateTime.UtcNow.AddDays(30)
+                }
+            };
+            try
+            {
+                var respons = await _apiClient.GetAsync<ApiResponse<List<CouponAdminViewModel>>>("Coupon");
+                model.Coupons = respons?.Data ?? new();
+                if (id.HasValue)
+                {
+                    var coupon = model.Coupons.FirstOrDefault(c => c.Id == id.Value);
+                    if (coupon is null)
+                        return NotFound();
+                    model.Form = new CouponFormViewModel
+                    {
+                        Id = coupon.Id,
+                        Code = coupon.Code,
+                        DiscountPercentage = coupon.DiscountPercentage,
+                        MinimumOrderAmount = coupon.MinimumOrderAmount,
+                        StartsOn = coupon.StartsOn.UtcDateTime,
+                        EndsOn = coupon.EndsOn.UtcDateTime,
+                        IsActive = coupon.IsActive
+                    };
+                }
+            }
+            catch (HttpRequestException)
+            {
+                ViewBag.CouponLoadError = "Could not load coupons. please try again.";
+            }
+            return View(model);
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveCoupon(CouponFormViewModel form)
+        {
+            if (!ModelState.IsValid || !form.StartsOn.HasValue || !form.EndsOn.HasValue || form.EndsOn <= form.StartsOn)
+            {
+                TempData["CouponError"] = "Enter valid coupon details. The end date must follow the start date";
+                return RedirectToAction(nameof(Coupons), new { id = form.Id });
+            }
+            var request = new SaveCouponRequest
+            {
+                Code = form.Code.Trim().ToUpperInvariant(),
+                DiscountPercentage = form.DiscountPercentage,
+                MinimumOrderAmount = form.MinimumOrderAmount,
+                StartsOn = new DateTimeOffset(DateTime.SpecifyKind(form.StartsOn.Value, DateTimeKind.Utc)),
+                EndsOn = new DateTimeOffset(DateTime.SpecifyKind(form.EndsOn.Value, DateTimeKind.Utc)),
+                IsActive = form.IsActive
+            };
+            try
+            {
+                ApiResponse<CouponAdminViewModel>? response;
+                if (form.Id.HasValue && form.Id.Value > 0)
+                {
+                    response = await _apiClient.PutAsync<SaveCouponRequest, ApiResponse<CouponAdminViewModel>>($"Coupon/{form.Id.Value}", request);
+                }
+                else
+                {
+                    response = await _apiClient.PostAsync<SaveCouponRequest, ApiResponse<CouponAdminViewModel>>("Coupon", request);
+                }
+                TempData[response?.Success == true ? "CouponSuccess" : "CouponError"] = response?.Message ?? "Could not save the coupon.";
+            }
+            catch (HttpRequestException)
+            {
+                TempData["CouponError"] = "Could not save the coupon. Check the details and try again.";
+            }
+            return RedirectToAction(nameof(Coupons));
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeactivateCoupon(int id)
+        {
+            if (id <= 0)
+            {
+                TempData["CouponError"] = "Invalid coupon.";
+                return RedirectToAction(nameof(Coupons));
+            }
+            try
+            {
+                var response = await _apiClient.PutAsync<Dictionary<string, string>, ApiResponse<object>>($"Coupon/{id}/deactivate", new Dictionary<string, string>());
+                TempData[response?.Success == true ? "CouponSuccess" : "CouponError"] = response?.Message ?? "Could not deactivate the coupon.";
+            }
+            catch (HttpRequestException)
+            {
+                TempData["CouponError"] = "Could not deactivate the coupon.";
+            }
+            return RedirectToAction(nameof(Coupons));
         }
     }
 }
