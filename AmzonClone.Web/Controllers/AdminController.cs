@@ -529,5 +529,57 @@ namespace AmzonClone.Web.Controllers
             }
             return RedirectToAction(nameof(Coupons));
         }
+        [HttpGet]
+        public async Task<IActionResult> Inventory(string filter = "all", int threshold = 10, string? search = null)
+        {
+            threshold = Math.Clamp(threshold, 1, 1000);
+            filter = filter is "all" or "low" or "out" ? filter : "all";
+            var model = new InventoryViewModel
+            {
+                Threshold = threshold,
+                Filter = filter,
+                Search = search
+            };
+            try
+            {
+                var response = await _apiClient.GetAsync<ApiResponse<List<ProductAdminViewModel>>>("Product");
+                var products = (response?.Data ?? new()).Where(p => p.IsActive).ToList();
+                model.TotalProducts = products.Count;
+                model.LowStockCount = products.Count(p => p.Stock > 0 && p.Stock <= threshold);
+                model.OutOfStockCount = products.Count(p => p.Stock == 0);
+                model.Products = products.Where(p => filter == "all" || (filter == "low" && p.Stock > 0 && p.Stock <= threshold) ||
+                        (filter == "out" && p.Stock == 0)).Where(p => string.IsNullOrWhiteSpace(search) ||
+                        p.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)).OrderBy(p => p.Stock).ThenBy(p => p.Name).ToList();
+            }
+            catch (HttpRequestException)
+            {
+                ViewBag.InventoryError = "Could not load inventory. Please try again.";
+            }
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Restock(int id, int quantity, string filter = "all",int threshold = 10, string? search = null)
+        {
+            if (id <= 0 || quantity < 1 || quantity > 100000)
+            {
+                TempData["InventoryError"] = "Enter a valid stock quantity.";
+                return RedirectToAction(nameof(Inventory), new { filter, threshold, search });
+            }
+
+            try
+            {
+                var response = await _apiClient.PutAsync<RestockProductRequest, ApiResponse<object>>($"Product/{id}/restock",
+                        new RestockProductRequest { Quantity = quantity });
+                TempData[response?.Success == true ? "InventorySuccess" : "InventoryError"] = response?.Message ?? "Could not update stock.";
+            }
+            catch (HttpRequestException)
+            {
+                TempData["InventoryError"] = "Could not update stock. Please try again.";
+            }
+
+            return RedirectToAction(nameof(Inventory), new { filter, threshold, search });
+        }
     }
 }

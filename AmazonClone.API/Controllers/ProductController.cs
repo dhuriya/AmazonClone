@@ -252,5 +252,24 @@ namespace AmazonClone.API.Controllers
             }
             return null;
         }
+        [HttpPut("{id:int}/restock")]
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<IActionResult> Restock(int id, [FromBody] RestockProductDto dto)
+        {
+            var result = await _productService.RestockAsync(id, dto.Quantity);
+            if(!result)
+            {
+                return BadRequest(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "Product not found or invalid stock quantity."
+                });
+            }
+            return Ok(new ApiResponse<object>
+            {
+                Success = true,
+                Message = "Stock added successfully."
+            });
+        }
     }
 }

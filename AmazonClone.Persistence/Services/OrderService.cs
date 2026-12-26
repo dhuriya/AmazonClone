@@ -186,6 +186,13 @@ namespace AmazonClone.Persistence.Services
                 }
                 order.Status = OrderStatus.Cancelled;
                 order.ModifiedOn = DateTime.UtcNow;
+                order.TrackingHistory.Add(new OrderTracking
+                {
+                    OrderId = order.Id,
+                    Status = OrderStatus.Cancelled,
+                    Remarks = "Order cancelled by customer.",
+                    UpdatedBy = userId
+                });
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
                 return true;
@@ -459,6 +466,48 @@ namespace AmazonClone.Persistence.Services
                 SalesHistory = history,
                 RecentOrders = recentOrders
             };
+        }
+        public async Task<OrderNotificationsDto> GetNotificationsAsync(string userId)
+        {
+            var query = _context.OrderTrackings.AsNoTracking().Where(t => !t.IsDeleted && !t.Order.IsDeleted && t.Order.UserId == userId);
+            var unreadCount = await query.CountAsync(t => t.CustomerReadOn == null);
+            var records = await query.OrderByDescending(t => t.CreatedOn).ThenByDescending(t => t.Id).Take(50)
+                .Select(t => new
+                {
+                    t.Id,
+                    t.OrderId,
+                    t.Order.OrderNumber,
+                    t.Status,
+                    t.CreatedOn,
+                    t.CustomerReadOn
+                }).ToListAsync();
+            return new OrderNotificationsDto
+            {
+                UnreadCount = unreadCount,
+                Items = records.Select(t => new OrderNotificationDto
+                {
+                    Id = t.Id,
+                    OrderId = t.OrderId,
+                    OrderNumber = t.OrderNumber,
+                    Status = t.Status.ToString(),
+                    CreatedOn = t.CreatedOn,
+                    IsRead = t.CustomerReadOn.HasValue
+                }).ToList()
+            };
+        }
+        public async Task<bool> ReadNotificationAsync(string userId, int id)
+        {
+            var now = DateTime.UtcNow;
+            var affected = await _context.OrderTrackings.Where(t => t.Id == id &&
+                    !t.IsDeleted && !t.Order.IsDeleted && t.Order.UserId == userId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.CustomerReadOn, t => t.CustomerReadOn ?? now));
+            return affected == 1;
+        }
+        public async Task MarkAllNotificationsReadAsync(string userId)
+        {
+            var now = DateTime.UtcNow;
+            await _context.OrderTrackings.Where(t => !t.IsDeleted && !t.Order.IsDeleted && t.Order.UserId == userId && t.CustomerReadOn == null)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.CustomerReadOn, (DateTime?)now));
         }
     }
 }

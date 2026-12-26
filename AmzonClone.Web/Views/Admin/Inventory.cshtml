@@ -1,0 +1,128 @@
+﻿@model AmzonClone.Web.Models.Admin.InventoryViewModel
+
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Inventory";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/inventory.css" asp-append-version="true" />
+}
+
+<section class="dashboard-header">
+    <div>
+        <span class="dashboard-eyebrow">STOCK MANAGEMENT</span>
+        <h1>Inventory</h1>
+        <p>Monitor stock levels and replenish products.</p>
+    </div>
+</section>
+
+<div class="inventory-stats">
+    <article>
+        <i class="bi bi-box-seam"></i>
+        <span>Active products</span>
+        <strong>@Model.TotalProducts</strong>
+    </article>
+
+    <article class="inventory-warning">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>Low stock</span>
+        <strong>@Model.LowStockCount</strong>
+    </article>
+
+    <article class="inventory-danger">
+        <i class="bi bi-x-circle"></i>
+        <span>Out of stock</span>
+        <strong>@Model.OutOfStockCount</strong>
+    </article>
+</div>
+
+@if (TempData["InventorySuccess"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["InventoryError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+@if (ViewBag.InventoryError is string loadError)
+{
+    <div class="alert alert-danger" role="alert">@loadError</div>
+}
+
+<section class="inventory-panel">
+    <h2>Stock levels</h2>
+    <p>Low stock means 1 to @Model.Threshold units remaining.</p>
+
+    <form asp-action="Inventory" method="get" class="inventory-filters">
+        <input name="search" value="@Model.Search"
+               placeholder="Search products..." aria-label="Search products" />
+
+        <select name="filter" aria-label="Stock filter">
+            <option value="all" selected="@(Model.Filter == "all")">All products</option>
+            <option value="low" selected="@(Model.Filter == "low")">Low stock</option>
+            <option value="out" selected="@(Model.Filter == "out")">Out of stock</option>
+        </select>
+
+        <input name="threshold" type="number" min="1" max="1000"
+               value="@Model.Threshold" aria-label="Low stock threshold" />
+
+        <button type="submit">Filter</button>
+    </form>
+
+    <div class="table-responsive">
+        <table class="inventory-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th>Restock</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in Model.Products)
+                {
+                    var status = product.Stock == 0 ? "out"
+                    : product.Stock <= Model.Threshold ? "low" : "healthy";
+
+                    <tr>
+                        <td>
+                            <strong>@product.Name</strong>
+                            <small>ID: @product.Id</small>
+                        </td>
+                        <td>@product.Stock units</td>
+                        <td>
+                            <span class="inventory-badge @status">
+                                @(status == "out" ? "Out of stock"
+                                    : status == "low" ? "Low stock" : "Healthy")
+                            </span>
+                        </td>
+                        <td>
+                            <form asp-action="Restock" method="post" class="inventory-restock">
+                                <input type="hidden" name="id" value="@product.Id" />
+                                <input type="hidden" name="filter" value="@Model.Filter" />
+                                <input type="hidden" name="threshold" value="@Model.Threshold" />
+                                <input type="hidden" name="search" value="@Model.Search" />
+
+                                <input type="number" name="quantity"
+                                       min="1" max="100000" required
+                                       placeholder="Qty"
+                                       aria-label="Quantity to add for @product.Name" />
+
+                                <button type="submit" title="Add stock">
+                                    <i class="bi bi-plus-lg"></i> Add
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!Model.Products.Any() && ViewBag.InventoryError is null)
+    {
+        <p class="inventory-empty">No products match these filters.</p>
+    }
+</section>

@@ -1,0 +1,156 @@
+﻿.inventory-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+    .inventory-stats article,
+    .inventory-panel {
+        padding: 22px;
+        border: 1px solid #e3e7ef;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 8px 26px rgba(30, 41, 59, .05);
+    }
+
+    .inventory-stats article {
+        display: grid;
+        gap: 7px;
+        color: #64748b;
+    }
+
+    .inventory-stats i {
+        color: #6554e8;
+        font-size: 1.5rem;
+    }
+
+    .inventory-stats strong {
+        color: #172033;
+        font-size: 2rem;
+    }
+
+.inventory-warning i {
+    color: #b45309;
+}
+
+.inventory-danger i {
+    color: #dc2626;
+}
+
+.inventory-panel h2 {
+    color: #172033;
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.inventory-panel > p {
+    color: #64748b;
+}
+
+.inventory-filters,
+.inventory-restock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.inventory-filters {
+    margin: 20px 0;
+}
+
+    .inventory-filters input,
+    .inventory-filters select,
+    .inventory-restock input {
+        min-height: 40px;
+        padding: 8px 12px;
+        border: 1px solid #dce2ec;
+        border-radius: 10px;
+        background: #f8f9fc;
+        color: #172033;
+    }
+
+        .inventory-filters input[name="threshold"],
+        .inventory-restock input {
+            width: 90px;
+        }
+
+    .inventory-filters button,
+    .inventory-restock button {
+        padding: 9px 14px;
+        border: 0;
+        border-radius: 10px;
+        background: #6554e8;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .inventory-filters button:hover,
+        .inventory-restock button:hover {
+            background: #5140d0;
+        }
+
+.inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .inventory-table th,
+    .inventory-table td {
+        padding: 14px 10px;
+        border-bottom: 1px solid #e8edf4;
+        vertical-align: middle;
+    }
+
+    .inventory-table th {
+        background: #f5f6fa;
+        color: #64748b;
+        font-size: .75rem;
+        text-transform: uppercase;
+    }
+
+    .inventory-table td small {
+        display: block;
+        color: #64748b;
+    }
+
+.inventory-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+    .inventory-badge.healthy {
+        background: #e3f6ed;
+        color: #167348;
+    }
+
+    .inventory-badge.low {
+        background: #fff0d9;
+        color: #a05b00;
+    }
+
+    .inventory-badge.out {
+        background: #ffeded;
+        color: #b42318;
+    }
+
+.inventory-empty {
+    padding: 20px;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .inventory-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .inventory-panel {
+        padding: 16px;
+    }
+}

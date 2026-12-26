@@ -31,6 +31,9 @@
                 <a class="@(new[] { "Products", "CreateProduct", "EditProduct" }.Contains(ViewContext.RouteData.Values["action"]?.ToString()) ? "active" : null)" asp-controller="Admin" asp-action="Products">
                     <i class="bi bi-box-seam"></i> Products
                 </a>
+                <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Inventory" ? "active" : null)" asp-controller="Admin" asp-action="Inventory">
+                    <i class="bi bi-boxes"></i> Inventory
+                </a>
                 <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Coupons" ? "active" : null)" asp-controller="Admin" asp-action="Coupons">
                     <i class="bi bi-ticket-perforated"></i> Coupons
                 </a>

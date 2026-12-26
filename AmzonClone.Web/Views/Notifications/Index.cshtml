@@ -1,0 +1,99 @@
+﻿@model AmzonClone.Web.Models.Notifications.NotificationsViewModel
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Notifications";
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/notifications.css"
+          asp-append-version="true" />
+}
+
+<section class="notifications-page container">
+    <header class="notifications-heading">
+        <div>
+            <span class="shop-eyebrow">YOUR ACCOUNT</span>
+            <h1>Notifications</h1>
+            <p>Stay updated on your order activity.</p>
+        </div>
+
+        @if (Model.UnreadCount > 0)
+        {
+            <form asp-action="ReadAll" method="post">
+                <button type="submit" class="notification-read-all">
+                    <i class="bi bi-check2-all"></i> Mark all as read
+                </button>
+            </form>
+        }
+    </header>
+
+    @if (TempData["NotificationError"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    @if (ViewBag.NotificationError is string loadError)
+    {
+        <div class="alert alert-danger" role="alert">@loadError</div>
+    }
+
+    <div class="notifications-count">
+        @Model.UnreadCount unread
+    </div>
+
+    @if (Model.Items.Any())
+    {
+        <div class="notification-list">
+            @foreach (var item in Model.Items)
+            {
+                <article class="notification-card @(item.IsRead ? "" : "unread")">
+                    <span class="notification-icon">
+                        <i class="bi @(item.Status == "Delivered"
+                            ? "bi-check-circle"
+                            : item.Status == "Cancelled"
+                                ? "bi-x-circle"
+                                : "bi-truck")"></i>
+                    </span>
+
+                    <div class="notification-content">
+                        <strong>Order update</strong>
+                        <p>Order @item.OrderNumber · @item.Status</p>
+                        <small>@item.CreatedOn.ToString("dd MMM yyyy, hh:mm tt") UTC</small>
+
+                        <div class="notification-actions">
+                            <a asp-controller="Orders"
+                               asp-action="Details"
+                               asp-route-id="@item.OrderId">
+                                View order
+                            </a>
+
+                            @if (!item.IsRead)
+                            {
+                                <form asp-action="Read" method="post">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit">Mark as read</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+
+                    @if (!item.IsRead)
+                    {
+                        <span class="notification-new">New</span>
+                    }
+                </article>
+            }
+        </div>
+    }
+    else if (ViewBag.NotificationError is null)
+    {
+        <div class="notification-empty">
+            <i class="bi bi-bell"></i>
+            <h2>No notifications yet</h2>
+            <p>Your order updates will appear here.</p>
+            <a asp-controller="Orders" asp-action="Index">View my orders</a>
+        </div>
+    }
+</section>

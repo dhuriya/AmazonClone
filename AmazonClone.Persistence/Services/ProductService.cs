@@ -171,5 +171,15 @@ namespace AmazonClone.Persistence.Services
                     CategoryName = p.Category.Name
                 }).ToListAsync();
         }
+
+        public async Task<bool> RestockAsync(int id, int quantity)
+        {
+
+            if (id <= 0 || quantity < 1 || quantity > 100000)
+                return false;
+            var affected = await _context.Products.Where(p => p.Id == id && !p.IsDeleted && p.Stock <= int.MaxValue - quantity).
+                ExecuteUpdateAsync(setter => setter.SetProperty(p => p.Stock, p => p.Stock + quantity).SetProperty(p => p.ModifiedOn, (DateTime?)DateTime.UtcNow));
+            return affected == 1;
+        }
     }
 }

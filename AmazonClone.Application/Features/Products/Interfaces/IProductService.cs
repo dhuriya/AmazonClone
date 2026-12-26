@@ -15,5 +15,6 @@ namespace AmazonClone.Application.Features.Products.Interfaces
         Task<ProductDto> UpdateAsync(UpdateProductDto dto);
         Task<bool> DeleteAsync(int id);
         Task<List<ProductDto>> GetFiltereProductsAsync(ProductQueryParameters query);
+        Task<bool> RestockAsync(int id, int quantity);
     }
 }

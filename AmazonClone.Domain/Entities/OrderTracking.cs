@@ -16,5 +16,6 @@ namespace AmazonClone.Domain.Entities
         public string Remarks { get; set; } = string.Empty;
         public string? Location { get; set; }
         public string UpdatedBy { get; set; } = string.Empty;
+        public DateTime? CustomerReadOn { get; set; }
     }
 }

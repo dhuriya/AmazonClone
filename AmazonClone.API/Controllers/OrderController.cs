@@ -259,5 +259,44 @@ namespace AmazonClone.API.Controllers
                 Data = result
             });
         }
+        [HttpGet("notifications")]
+        public async Task<IActionResult> Notifications()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+            var result = await _orderService.GetNotificationsAsync(userId);
+
+            return Ok(new ApiResponse<OrderNotificationsDto>
+            {
+                Success = true,
+                Message = "Notifications retrieved successfully.",
+                Data = result
+            });
+        }
+
+        [HttpPut("notifications/{id:int}/read")]
+        public async Task<IActionResult> ReadNotification(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var result = await _orderService.ReadNotificationAsync(userId, id);
+            if (!result)
+                return NotFound();
+            return Ok(new ApiResponse<object>
+            {
+                Success = true,
+                Message = "Notification marked as read."
+            });
+        }
+        [HttpPut("notifications/read-all")]
+        public async Task<IActionResult> ReadAllNotifications()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            await _orderService.MarkAllNotificationsReadAsync(userId);
+            return Ok(new ApiResponse<object>
+            {
+                Success = true,
+                Message = "All notifications marked as read."
+            });
+        }
     }
 }

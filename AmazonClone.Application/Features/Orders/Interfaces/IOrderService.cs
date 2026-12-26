@@ -20,5 +20,8 @@ namespace AmazonClone.Application.Features.Orders.Interfaces
         Task<List<OrderDto>> GetAllOrdersForAdminAsync();
         Task<CouponPreviewDto> PreviewCouponAsync(string userId, string code);
         Task<DashboardDto> GetDashboardAsync(int days);
+        Task<OrderNotificationsDto> GetNotificationsAsync(string userId);
+        Task<bool> ReadNotificationAsync(string userId, int id);
+        Task MarkAllNotificationsReadAsync(string userId);
     }
 }
